@@ -1,0 +1,27 @@
+#!/bin/sh
+set -eu
+
+SCRIPT_DIR=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
+PROJECT_DIR=$(dirname -- "$SCRIPT_DIR")
+APP_ROOT="${HOME}/Applications/Agent Dashboard.app"
+CONTENTS_DIR="${APP_ROOT}/Contents"
+MACOS_DIR="${CONTENTS_DIR}/MacOS"
+BRIDGE_DIR="${HOME}/.local/bin"
+
+cd "$PROJECT_DIR"
+cargo build --release --locked
+
+mkdir -p "$MACOS_DIR" "$BRIDGE_DIR"
+install -m 755 target/release/agent-dashboard "${MACOS_DIR}/agent-dashboard"
+install -m 755 target/release/agent-dashboard-bridge "${MACOS_DIR}/agent-dashboard-bridge"
+install -m 755 target/release/agent-dashboard-bridge "${BRIDGE_DIR}/agent-dashboard-bridge"
+install -m 644 packaging/macos/Info.plist "${CONTENTS_DIR}/Info.plist"
+
+if command -v codesign >/dev/null 2>&1; then
+    codesign --force --deep --sign - "$APP_ROOT"
+fi
+
+printf '%s\n' "Installed: ${APP_ROOT}"
+printf '%s\n' "Claude bridge: ${BRIDGE_DIR}/agent-dashboard-bridge"
+printf '%s\n' "Optional Claude setup:"
+printf '%s\n' "  ${BRIDGE_DIR}/agent-dashboard-bridge setup-claude"

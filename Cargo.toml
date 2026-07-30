@@ -1,0 +1,28 @@
+[package]
+name = "agent-dashboard"
+version = "0.1.0"
+edition = "2024"
+description = "A full-screen traffic-light dashboard for Claude Code and Codex"
+license = "MIT"
+
+[dependencies]
+dirs = "6.0"
+display-info = "0.5.9"
+eframe = "0.35"
+image = { version = "0.25", default-features = false, features = ["png"] }
+serde = { version = "1.0", features = ["derive"] }
+serde_json = "1.0"
+walkdir = "2.5"
+winit = "0.30"
+
+[profile.release]
+lto = "thin"
+strip = true
+
+[[bin]]
+name = "agent-dashboard"
+path = "src/main.rs"
+
+[[bin]]
+name = "agent-dashboard-bridge"
+path = "src/bin/agent-dashboard-bridge.rs"
