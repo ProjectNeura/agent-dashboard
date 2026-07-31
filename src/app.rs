@@ -22,6 +22,10 @@ const GREEN: Color32 = Color32::from_rgb(65, 220, 137);
 const ORANGE: Color32 = Color32::from_rgb(255, 170, 60);
 const RED: Color32 = Color32::from_rgb(255, 82, 92);
 const BLUE: Color32 = Color32::from_rgb(98, 151, 255);
+const TOP_BAR_LABEL_SIZE: f32 = 13.0;
+const TOP_BAR_CONTROL_SIZE: f32 = 14.0;
+const TOP_BAR_SELECTOR_SIZE: f32 = 15.0;
+const BOTTOM_BAR_TEXT_SIZE: f32 = 13.0;
 
 #[derive(Clone, Debug)]
 pub struct LaunchOptions {
@@ -286,11 +290,11 @@ impl AgentDashboardApp {
                     RichText::new("AGENT SIGNAL")
                         .font(FontId::new(
                             if short {
-                                17.0
+                                20.0
                             } else if compact {
-                                19.0
+                                22.0
                             } else {
-                                23.0
+                                27.0
                             },
                             FontFamily::Monospace,
                         ))
@@ -301,7 +305,7 @@ impl AgentDashboardApp {
                     ui.add_space(2.0);
                     ui.label(
                         RichText::new("SECOND-SCREEN OPERATIONS")
-                            .font(FontId::new(11.0, FontFamily::Monospace))
+                            .font(FontId::new(TOP_BAR_LABEL_SIZE, FontFamily::Monospace))
                             .color(MUTED),
                     );
                 }
@@ -317,7 +321,7 @@ impl AgentDashboardApp {
                     .add(
                         egui::Button::new(
                             RichText::new(fullscreen_label)
-                                .font(FontId::new(12.0, FontFamily::Monospace))
+                                .font(FontId::new(TOP_BAR_CONTROL_SIZE, FontFamily::Monospace))
                                 .color(TEXT),
                         )
                         .fill(PANEL_LIFTED)
@@ -335,7 +339,7 @@ impl AgentDashboardApp {
                     self.display_count > 1,
                     egui::Button::new(
                         RichText::new("Move display")
-                            .font(FontId::new(12.0, FontFamily::Monospace))
+                            .font(FontId::new(TOP_BAR_CONTROL_SIZE, FontFamily::Monospace))
                             .color(TEXT),
                     )
                     .fill(PANEL_LIFTED)
@@ -360,13 +364,20 @@ impl AgentDashboardApp {
                 ComboBox::from_id_salt("agent-selection")
                     .selected_text(
                         RichText::new(self.selection.label())
-                            .font(FontId::new(13.0, FontFamily::Monospace))
+                            .font(FontId::new(TOP_BAR_SELECTOR_SIZE, FontFamily::Monospace))
                             .color(TEXT),
                     )
                     .width(if compact { 140.0 } else { 176.0 })
                     .show_ui(ui, |ui| {
                         for selection in AgentSelection::ALL {
-                            ui.selectable_value(&mut self.selection, selection, selection.label());
+                            ui.selectable_value(
+                                &mut self.selection,
+                                selection,
+                                RichText::new(selection.label()).font(FontId::new(
+                                    TOP_BAR_SELECTOR_SIZE,
+                                    FontFamily::Monospace,
+                                )),
+                            );
                         }
                     });
                 if previous != self.selection {
@@ -378,7 +389,7 @@ impl AgentDashboardApp {
                 ui.add_space(8.0);
                 ui.label(
                     RichText::new("MONITOR")
-                        .font(FontId::new(11.0, FontFamily::Monospace))
+                        .font(FontId::new(TOP_BAR_LABEL_SIZE, FontFamily::Monospace))
                         .color(MUTED),
                 );
             });
@@ -615,7 +626,7 @@ impl AgentDashboardApp {
                     } else {
                         "ONE DESKTOP DETECTED · USE EXTENDED DISPLAY MODE"
                     })
-                    .font(FontId::new(10.0, FontFamily::Monospace))
+                    .font(FontId::new(BOTTOM_BAR_TEXT_SIZE, FontFamily::Monospace))
                     .color(if self.display_count > 1 { DIM } else { ORANGE }),
                 );
             });
@@ -783,7 +794,7 @@ fn legend_item(ui: &mut egui::Ui, color: Color32, label: &str) {
     ui.painter().circle_filled(rect.center(), 4.0, color);
     ui.label(
         RichText::new(label)
-            .font(FontId::new(10.0, FontFamily::Monospace))
+            .font(FontId::new(BOTTOM_BAR_TEXT_SIZE, FontFamily::Monospace))
             .color(MUTED),
     );
 }
