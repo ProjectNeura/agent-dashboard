@@ -18,55 +18,55 @@ summary, model, and reasoning effort.
 
 All data stays on the machine. The dashboard makes no network requests.
 
-## Install on macOS
+## Install
 
-Install the Rust toolchain if it is not already available:
+The installers download a prebuilt release, verify its SHA-256 checksum, and
+install it for the current user. Rust is not required.
 
-```sh
-brew install rust
+### Windows
+
+Open PowerShell and run:
+
+```powershell
+irm https://raw.githubusercontent.com/ProjectNeura/agent-dashboard/main/install.ps1 | iex
 ```
 
-Then, from this directory:
+Launch **Agent Dashboard** from the Start Menu. The app and bridge are installed
+under `%LOCALAPPDATA%\Agent Dashboard`.
+
+### macOS
+
+Open Terminal and run:
 
 ```sh
-./scripts/install-macos.sh
+curl -fsSL https://raw.githubusercontent.com/ProjectNeura/agent-dashboard/main/install.sh | sh
 ```
 
-This creates `Agent Dashboard.app` in `~/Applications` and installs the bridge
-helper in `~/.local/bin`. Launch it from Finder or Spotlight.
+Launch **Agent Dashboard** from Finder or Spotlight. The app is installed in
+`~/Applications` and the bridge helper in `~/.local/bin`.
 
-To create a portable app bundle inside the repository instead:
+Prebuilt archives for Windows, Intel Mac, and Apple silicon Mac are also
+available on the [Releases](https://github.com/ProjectNeura/agent-dashboard/releases)
+page.
 
-```sh
-./scripts/package-macos.sh
+### Optional Claude integration
+
+Codex works immediately. To enable exact Claude approval, model, and effort
+monitoring, run:
+
+```powershell
+# Windows
+& "$env:LOCALAPPDATA\Agent Dashboard\agent-dashboard-bridge.exe" setup-claude
 ```
 
-For exact Claude approval, model, and effort monitoring, run:
-
 ```sh
+# macOS
 ~/.local/bin/agent-dashboard-bridge setup-claude
 ```
 
 The setup command preserves existing hooks, makes a one-time
 `settings.json.agent-dashboard.bak`, and does not replace an existing custom
 Claude status line.
-
-## Install on Windows
-
-Install Rust with [rustup](https://rustup.rs/), open PowerShell in this
-directory, and run:
-
-```powershell
-powershell -ExecutionPolicy Bypass -File .\scripts\install-windows.ps1
-```
-
-The script installs both executables under
-`%LOCALAPPDATA%\Agent Dashboard` and creates a Start Menu shortcut. For the
-exact Claude integration:
-
-```powershell
-& "$env:LOCALAPPDATA\Agent Dashboard\agent-dashboard-bridge.exe" setup-claude
-```
 
 ## Put it on the second display
 
@@ -98,9 +98,30 @@ progressively slower.
 
 ## Run from source
 
+Install the [Rust toolchain](https://rustup.rs/), clone this repository, and
+use the source installer for your platform:
+
+```powershell
+# Windows
+powershell -ExecutionPolicy Bypass -File .\scripts\install-windows.ps1
+```
+
 ```sh
-cargo build --release
+# macOS
+./scripts/install-macos.sh
+```
+
+To build and run without installing:
+
+```sh
+cargo build --release --locked
 ./target/release/agent-dashboard
+```
+
+To create a portable macOS app bundle inside the repository:
+
+```sh
+./scripts/package-macos.sh
 ```
 
 Useful launch options:
@@ -154,3 +175,15 @@ two release binaries are:
 - `agent-dashboard` — native dashboard application.
 - `agent-dashboard-bridge` — console helper used by Claude hooks and generic
   integrations.
+
+## Releasing
+
+Set the version in `Cargo.toml`, update `Cargo.lock`, and push a matching tag:
+
+```sh
+git tag v0.1.0
+git push origin v0.1.0
+```
+
+The release workflow tests and builds Windows x64, Intel Mac, and Apple silicon
+Mac packages, generates checksums, and publishes them to GitHub Releases.

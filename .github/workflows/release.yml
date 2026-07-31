@@ -1,0 +1,121 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - "v*"
+
+permissions:
+  contents: write
+
+jobs:
+  verify:
+    name: Verify release tag
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v6
+
+      - name: Match tag to Cargo version
+        run: |
+          package_version=$(sed -n 's/^version = "\([^"]*\)"/\1/p' Cargo.toml | head -n 1)
+          test "$GITHUB_REF_NAME" = "v${package_version}"
+
+  windows:
+    name: Windows x86_64
+    needs: verify
+    runs-on: windows-2025
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v6
+
+      - name: Test
+        run: cargo test --locked
+
+      - name: Build release
+        run: cargo build --release --locked
+
+      - name: Package
+        shell: pwsh
+        run: |
+          $asset = "agent-dashboard-windows-x86_64.zip"
+          New-Item -ItemType Directory -Force -Path dist/package | Out-Null
+          Copy-Item target/release/agent-dashboard.exe dist/package/
+          Copy-Item target/release/agent-dashboard-bridge.exe dist/package/
+          Compress-Archive -Path dist/package/* -DestinationPath "dist/$asset"
+          $hash = (Get-FileHash "dist/$asset" -Algorithm SHA256).Hash.ToLowerInvariant()
+          "$hash  $asset" | Set-Content -Encoding ascii "dist/$asset.sha256"
+
+      - name: Upload package
+        uses: actions/upload-artifact@v7
+        with:
+          name: windows-x86_64
+          path: |
+            dist/agent-dashboard-windows-x86_64.zip
+            dist/agent-dashboard-windows-x86_64.zip.sha256
+          if-no-files-found: error
+
+  macos:
+    name: macOS ${{ matrix.arch }}
+    needs: verify
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - runner: macos-15-intel
+            arch: x86_64
+          - runner: macos-15
+            arch: arm64
+    runs-on: ${{ matrix.runner }}
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v6
+
+      - name: Test
+        run: cargo test --locked
+
+      - name: Package app
+        run: ./scripts/package-macos.sh
+
+      - name: Package release
+        env:
+          RELEASE_ARCH: ${{ matrix.arch }}
+        run: |
+          asset="agent-dashboard-macos-${RELEASE_ARCH}.zip"
+          ditto -c -k --sequesterRsrc --keepParent \
+            "dist/Agent Dashboard.app" "dist/${asset}"
+          (
+            cd dist
+            shasum --algorithm 256 "${asset}" > "${asset}.sha256"
+          )
+
+      - name: Upload package
+        uses: actions/upload-artifact@v7
+        with:
+          name: macos-${{ matrix.arch }}
+          path: |
+            dist/agent-dashboard-macos-${{ matrix.arch }}.zip
+            dist/agent-dashboard-macos-${{ matrix.arch }}.zip.sha256
+          if-no-files-found: error
+
+  publish:
+    name: Publish GitHub release
+    needs:
+      - windows
+      - macos
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Download packages
+        uses: actions/download-artifact@v8
+        with:
+          path: release-assets
+          merge-multiple: true
+
+      - name: Publish release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "$GITHUB_REF_NAME" release-assets/* --generate-notes

@@ -5,6 +5,10 @@ $InstallDir = Join-Path $env:LOCALAPPDATA "Agent Dashboard"
 $StartMenu = Join-Path $env:APPDATA "Microsoft\Windows\Start Menu\Programs"
 $ShortcutPath = Join-Path $StartMenu "Agent Dashboard.lnk"
 
+if (-not (Get-Command cargo -ErrorAction SilentlyContinue)) {
+    throw "Rust is required for a source install. Install it from https://rustup.rs/ and run this script again."
+}
+
 Push-Location $ProjectDir
 try {
     cargo build --release --locked
@@ -16,6 +20,7 @@ finally {
     Pop-Location
 }
 
+New-Item -ItemType Directory -Force -Path $StartMenu | Out-Null
 $Shell = New-Object -ComObject WScript.Shell
 $Shortcut = $Shell.CreateShortcut($ShortcutPath)
 $Shortcut.TargetPath = Join-Path $InstallDir "agent-dashboard.exe"
